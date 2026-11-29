@@ -1,0 +1,159 @@
+# ============================================================
+# sensostar_eth_wifi.yaml
+# Konnektivitäts-Modul LAN + WLAN mit automatischem Failover
+# (Hardware: sensostar-white, W5500 über FFC-Adapter)
+#
+# Voraussetzung: ESPHome >= 2026.8.0 (network: priority, Default-
+# Route-Arbitrierung). min_version steht in der Geräte-Datei.
+#
+# Verhalten:
+#   - Beide Interfaces laufen dauerhaft parallel.
+#   - Ausgehender Verkehr (MQTT, NTP, HA-API-Antworten) läuft über
+#     das erste verbundene Interface der priority-Liste.
+#   - Fällt LAN aus, wandert die Default-Route auf WLAN, bei
+#     Rückkehr des Links zurück auf LAN (Log: "Default interface: ...").
+#   - Jedes Interface hat seine EIGENE IP. Home Assistant daher
+#     über Hostname/mDNS einbinden, nicht über eine feste IP.
+#
+# Link-LED (output id "wifi_led"):
+#   dauerhaft an          = LAN aktiv
+#   langsam blinkend 1s   = LAN weg, WLAN-Fallback aktiv
+#   kurzer Blitz alle 1s  = keine Verbindung
+# ============================================================
+
+# ----- Netzwerkpriorität: LAN vor WLAN ----------------------
+network:
+  priority:
+    - ethernet
+    - wifi
+
+# ----- Ethernet (W5500) -------------------------------------
+ethernet:
+  id: eth_if
+  type: W5500
+  clk_pin: GPIO22
+  mosi_pin: GPIO21
+  miso_pin: GPIO20
+  cs_pin: GPIO19
+  interrupt_pin: GPIO15
+  reset_pin: GPIO18
+
+  on_connect:
+    - script.execute: link_led_update
+    - lambda: |-
+        if (id(mqtt_enabled).state) {
+          ESP_LOGI("ETH", "ETH connected and MQTT switch is ON — enabling MQTT");
+          id(mqtt_broker).enable();
+        }
+
+  on_disconnect:
+    - script.execute: link_led_update
+
+# ----- WLAN (Fallback) --------------------------------------
+wifi:
+  id: wifi_if
+  # Zugangsdaten per Captive Portal (AP "Sensostar") oder hier:
+  # ssid: !secret wifi_ssid
+  # password: !secret wifi_password
+  power_save_mode: NONE
+  # WICHTIG: kein Reboot, wenn WLAN nicht erreichbar ist —
+  # das Gerät läuft dann eben nur über LAN.
+  reboot_timeout: 0s
+  # Hinweis: Ohne erreichbares WLAN bleibt der AP aktiv, auch wenn
+  # LAN läuft. Bei Bedarf ein AP-Passwort setzen:
+  #   password: !secret sensostar_ap_password
+  ap:
+    ssid: "Sensostar"
+
+  on_connect:
+    - lambda: |-
+        id(wifi_connected) = true;
+        if (id(mqtt_enabled).state) {
+          ESP_LOGI("wifi", "Wi-Fi connected and MQTT switch is ON — enabling MQTT");
+          id(mqtt_broker).enable();
+        }
+    - script.execute: link_led_update
+
+  on_disconnect:
+    - lambda: |-
+        id(wifi_connected) = false;
+    - script.execute: link_led_update
+
+captive_portal:
+
+web_server:
+  version: 2   # konservativ wie in sensostar_eth.yaml
+  port: 80
+
+# ----- Diagnose-Sensoren ------------------------------------
+sensor:
+  - platform: wifi_signal
+    name: "SensoStar WiFi Signal"
+    id: wifi_signal_sensor
+    entity_category: diagnostic
+    update_interval: 60s
+
+text_sensor:
+  - platform: template
+    name: "SensoStar Active Network"
+    icon: mdi:lan-pending
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: |-
+      // Spiegelt die priority-Liste: erstes verbundenes Interface
+      if (id(eth_if).is_connected()) return std::string("LAN");
+      if (id(wifi_if).is_connected()) return std::string("WLAN");
+      return std::string("getrennt");
+
+  - platform: ethernet_info
+    ip_address:
+      name: "SensoStar LAN IP"
+      entity_category: diagnostic
+
+  - platform: wifi_info
+    ip_address:
+      name: "SensoStar WLAN IP"
+      entity_category: diagnostic
+    ssid:
+      name: "SensoStar WLAN SSID"
+      entity_category: diagnostic
+
+# ----- WLAN-spezifischer Button -----------------------------
+button:
+  - platform: template
+    name: "Read WiFi Signal now"
+    on_press:
+      then:
+        - component.update: wifi_signal_sensor
+
+# ----- Link-LED-Script --------------------------------------
+script:
+  - id: link_led_update
+    mode: restart
+    then:
+      - while:
+          condition:
+            lambda: 'return !id(eth_if).is_connected();'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(wifi_if).is_connected();'
+                then:   # WLAN-Fallback aktiv
+                  - output.turn_on: wifi_led
+                  - delay: 1000ms
+                  - output.turn_off: wifi_led
+                  - delay: 1000ms
+                else:   # keine Verbindung
+                  - output.turn_on: wifi_led
+                  - delay: 200ms
+                  - output.turn_off: wifi_led
+                  - delay: 1000ms
+      - output.turn_on: wifi_led   # LAN aktiv
+
+# ----- on_boot: LED-Status initialisieren -------------------
+# Wird an die on_boot-Liste aus sensostar_base.yaml angehängt.
+esphome:
+  on_boot:
+    priority: -100
+    then:
+      - script.execute: link_led_update

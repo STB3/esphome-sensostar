@@ -1,0 +1,39 @@
+# ============================================================
+# sensostar_white_LAN_WLAN.yaml — ESP32-C6 / LAN (W5500) + WLAN-Fallback
+# Flash:  esphome upload sensostar_white_LAN_WLAN.yaml --device COM12
+# Erase:  esptool --port COM12 erase_flash
+#
+# Gleiche C6-Hauptplatine wie sensostar_white_LAN.yaml. LAN ist
+# bevorzugt, WLAN übernimmt automatisch, wenn der LAN-Link ausfällt.
+# Details zum Failover und zur LED: packages/sensostar_eth_wifi.yaml
+# ============================================================
+
+esphome:
+  name: sensostar-v3-lan-wlan
+  name_add_mac_suffix: true
+  comment: SensoStar Energy Meter
+  min_version: 2026.8.0   # Ethernet + WiFi parallel (network: priority)
+
+# ----- Chip-Definition (C6) ---------------------------------
+esp32:
+  variant: esp32c6
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+# ----- Board-spezifische Pinbelegung (C6, identisch zu Red) -
+# Die W5500-SPI-Pins liegen in packages/sensostar_eth_wifi.yaml.
+substitutions:
+  pin_uart_tx:     GPIO6
+  pin_uart_rx:     GPIO7
+  pin_adc_input:   GPIO1
+  pin_adc_control: GPIO14
+  pin_heartbeat:   GPIO4
+  pin_wifi_led:    GPIO3   # Link-LED: LAN an / WLAN blinkt / nichts blitzt
+  pin_mbus_data:   GPIO2
+  pin_mbus_yellow: GPIO5
+
+# ----- Module -----------------------------------------------
+packages:
+  base:         !include packages/sensostar_base.yaml
+  connectivity: !include packages/sensostar_eth_wifi.yaml
