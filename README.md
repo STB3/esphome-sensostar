@@ -292,6 +292,8 @@ MQTT is disabled by default. After the device appears in Home Assistant or the w
 
 All settings are stored in NVS and survive reboots.
 
+> **Note:** During the first minute after boot and after every MQTT (re)connect, the firmware ignores attempts to **clear** these fields (see *Troubleshooting* below). Entering a new, non-empty value always works. To clear a field on purpose, wait one minute and try again.
+
 #### Troubleshooting: MQTT settings lost after a reboot
 
 Some users reported that the MQTT address, port, username or password were empty or wrong after the device restarted. The MQTT settings are exposed as MQTT entities themselves, so anything that publishes to their command topics overwrites the values stored in NVS.
@@ -301,7 +303,9 @@ The cause is the broker writing old states back to the device when it reconnects
 - *Server settings* → **Publish states on subscribe** (German UI: *States bei subscribe publizieren*)
 - *MQTT settings* → **Publish own states on connect** (German UI: *Eigene States beim Verbinden publizieren*)
 
-Otherwise ioBroker sends its own copy of the device's states, including the MQTT settings, back to the device every time it reconnects. No firmware change is needed.
+Otherwise ioBroker sends its own copy of the device's states, including the MQTT settings, back to the device every time it reconnects.
+
+As an additional safeguard, the firmware ignores **empty** values for MQTT address, port, username and password during the first 60 seconds after each MQTT (re)connect (and after boot). The device then reports its stored value back, so the broker's copy is corrected as well. Non-empty values are still accepted at any time. To clear a field on purpose, wait one minute after a (re)connect. The window can be changed with the substitution `mqtt_empty_lock_ms` in `packages/sensostar_base.yaml`. This does not protect against a broker sending *wrong non-empty* values, so the ioBroker settings above are still recommended.
 
 > **Note:** Without a Home Assistant API connection, ESPHome restarts the device every 10 hours (`api: reboot_timeout: 600min` in `packages/sensostar_base.yaml`). This is expected and, with the broker configured as above, has no negative effect on MQTT operation.
 
