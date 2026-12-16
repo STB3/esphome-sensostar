@@ -24,10 +24,10 @@ esphome:
       - lambda: |-
           // MQTT-Konfiguration aus NVS-Werten wiederherstellen
           std::string addr = id(broker_address).state;
-          uint16_t port = (uint16_t)atoi(id(mqtt_port).state.c_str());
-          if (!addr.empty() && port > 0 && port <= 65535) {
+          int port = atoi(id(mqtt_port).state.c_str());
+          if (!addr.empty() && port >= 1 && port <= 65535) {
             id(mqtt_broker).set_broker_address(addr.c_str());
-            id(mqtt_broker).set_broker_port(port);
+            id(mqtt_broker).set_broker_port((uint16_t) port);
             id(mqtt_broker).set_username(id(mqtt_user).state.c_str());
             id(mqtt_broker).set_password(id(mqtt_pwd).state.c_str());
             ESP_LOGI("mqtt", "MQTT config restored: %s:%d", addr.c_str(), port);
@@ -254,11 +254,11 @@ text:
             format: "%s"
             args: ["x.c_str()"]
         - lambda: |-
-            uint16_t port = (uint16_t) atoi(x.c_str());
+            int port = atoi(x.c_str());
             if (port < 1 || port > 65535) {
               ESP_LOGW("mqtt", "Invalid port %d, ignoring", port);
             } else {
-              id(mqtt_broker).set_broker_port(port);
+              id(mqtt_broker).set_broker_port((uint16_t) port);
               ESP_LOGI("mqtt", "MQTT Port set to %d", port);
             }
 
@@ -317,7 +317,7 @@ switch:
     turn_on_action:
       - lambda: |-
           std::string addr = id(broker_address).state;
-          uint16_t port = (uint16_t)atoi(id(mqtt_port).state.c_str());
+          int port = atoi(id(mqtt_port).state.c_str());
 
           if (addr.empty()) {
             ESP_LOGW("mqtt", "Cannot enable MQTT: broker address is empty");
@@ -332,7 +332,7 @@ switch:
 
           ESP_LOGI("mqtt", "MQTT enabled on %s:%d", addr.c_str(), port);
           id(mqtt_broker).set_broker_address(addr.c_str());
-          id(mqtt_broker).set_broker_port(port);
+          id(mqtt_broker).set_broker_port((uint16_t) port);
           id(mqtt_broker).set_username(id(mqtt_user).state.c_str());
           id(mqtt_broker).set_password(id(mqtt_pwd).state.c_str());
           App.scheduler.set_timeout(nullptr, "mqtt_enable", 1000, []() {
