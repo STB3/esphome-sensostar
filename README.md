@@ -292,6 +292,21 @@ MQTT is disabled by default. After the device appears in Home Assistant or the w
 
 All settings are stored in NVS and survive reboots.
 
+#### Troubleshooting: MQTT settings lost after a reboot
+
+Some users reported that the MQTT address, port, username or password were empty or wrong after the device restarted. The MQTT settings are exposed as MQTT entities themselves, so anything that publishes to their command topics overwrites the values stored in NVS.
+
+The cause is the broker writing old states back to the device when it reconnects. With the **ioBroker MQTT adapter** (server mode) both of these options must be **unticked**:
+
+- *Server settings* → **Publish states on subscribe** (German UI: *States bei subscribe publizieren*)
+- *MQTT settings* → **Publish own states on connect** (German UI: *Eigene States beim Verbinden publizieren*)
+
+Otherwise ioBroker sends its own copy of the device's states, including the MQTT settings, back to the device every time it reconnects. No firmware change is needed.
+
+> **Note:** Without a Home Assistant API connection, ESPHome restarts the device every 10 hours (`api: reboot_timeout: 600min` in `packages/sensostar_base.yaml`). This is expected and, with the broker configured as above, has no negative effect on MQTT operation.
+
+Credit: solution reported by *nuelle* and confirmed by *Sesamstrasse* in the [Home Assistant community thread](https://community.home-assistant.io/t/engelmann-sensostar-heat-meter-integration-with-esphome/923774/98).
+
 ---
 
 ## 📦 Repository Contents
