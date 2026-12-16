@@ -52,16 +52,14 @@ ethernet:
 # ----- WLAN (Fallback) --------------------------------------
 wifi:
   id: wifi_if
-  # Zugangsdaten per Captive Portal (AP "Sensostar") oder hier:
-  # ssid: !secret wifi_ssid
-  # password: !secret wifi_password
+  # Zugangsdaten per Captive Portal (AP "Sensostar")
   power_save_mode: NONE
   # WICHTIG: kein Reboot, wenn WLAN nicht erreichbar ist —
   # das Gerät läuft dann eben nur über LAN.
   reboot_timeout: 0s
   # Hinweis: Ohne erreichbares WLAN bleibt der AP aktiv, auch wenn
   # LAN läuft. Bei Bedarf ein AP-Passwort setzen:
-  #   password: !secret sensostar_ap_password
+  #   password: "mein-ap-passwort"   (unter ap:)
   ap:
     ssid: "Sensostar"
 

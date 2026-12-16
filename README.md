@@ -212,20 +212,7 @@ external_components:
     components: [ SensoStar_MBus ]
 ```
 
-### 3. Create a `secrets.yaml` file
-
-Place a `secrets.yaml` file in the same directory as the device YAML files:
-
-```yaml
-# secrets.yaml
-wifi_ssid: "YourSSID"
-wifi_password: "YourPassword"
-api_encryption_key: "YourAPIKey"  # Generate with: openssl rand -base64 32
-```
-
-[Generate an API key online](https://www.cryptool.org/en/cto/openssl/)
-
-### 4. Flash the firmware
+### 3. Flash the firmware
 
 Choose the file matching your hardware:
 
@@ -270,11 +257,13 @@ esphome -s git_version (git describe --tags --always --dirty) run sensostar_whit
 
 Use `run` or `compile` here: `upload` only flashes an existing binary and does not rebuild it.
 
-### 5. First-boot fallback (WiFi variants)
+### 4. Connect to WiFi (captive portal)
 
-If no WiFi credentials are stored, the device opens an access point named **Sensostar**. Connect to it and enter your SSID and password via the captive portal. The AP-mode LED blinks rapidly until a connection is established.
+No `secrets.yaml` is needed: the firmware contains no WiFi credentials. On first boot (or whenever no known network is reachable) the device opens an access point named **Sensostar**. Connect to it and enter your SSID and password via the captive portal. The credentials are stored on the device. The AP-mode LED blinks rapidly until a connection is established.
 
-### 6. Configure MQTT (optional)
+The wired LAN variant (`sensostar_white_LAN.yaml`) needs no WiFi setup at all. The LAN + WiFi variant works over LAN right away and additionally opens the access point as long as no WiFi network is configured or reachable (optional WiFi fallback).
+
+### 5. Configure MQTT (optional)
 
 MQTT is disabled by default. After the device appears in Home Assistant or the web interface, set the broker parameters under **Controls**:
 
@@ -304,17 +293,12 @@ All settings are stored in NVS and survive reboots.
 
 ## 🔐 Security Note
 
-This repository **does not** contain any private configurations. Be sure to:
+This repository **does not** contain any private configuration, and the firmware needs none at build time:
 
-- Use `secrets.yaml` to keep credentials out of your main config
-- Add a `.gitignore` to exclude secrets from being committed
+- WiFi credentials are entered via the captive portal (AP **Sensostar**) and stored on the device
+- MQTT broker settings are entered via the web interface or Home Assistant and stored in NVS
 
-```ini
-# .gitignore
-secrets.yaml
-*.key
-*.pem
-```
+No `secrets.yaml` is required to build or flash the firmware.
 
 ---
 
