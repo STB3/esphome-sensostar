@@ -1,6 +1,7 @@
 # ============================================================
-# sensostar_blue.yaml  —  Hardware-Variante: ESP32-C6 / Wired LAN (W5500)
-# Flash:  esphome upload sensostar_blue.yaml --device COM12
+# sensostar_white_LAN.yaml  —  Hardware-Variante: ESP32-C6 / Wired LAN (W5500)
+# Flash (bash):       esphome -s git_version "$(git describe --tags --always --dirty)" run sensostar_white_LAN.yaml --device COM12
+# Flash (PowerShell): esphome -s git_version (git describe --tags --always --dirty) run sensostar_white_LAN.yaml --device COM12
 # Erase:  esptool --port COM12 erase_flash
 #
 # Gleiche C6-Hauptplatine wie sensostar_red.yaml; der W5500 haengt

@@ -236,6 +236,27 @@ esphome run sensostar_white_WLAN.yaml
 esphome run sensostar_white_LAN.yaml
 ```
 
+**White PCB — Wired LAN (W5500) + WiFi fallback**
+```bash
+esphome run sensostar_white_LAN_WLAN.yaml
+```
+
+#### Firmware git version
+
+The **Firmware Git Version Tag** sensor shows the value of the `git_version` substitution (default: `unknown`). Pass it at build time to embed the current repository version:
+
+```bash
+# bash
+esphome -s git_version "$(git describe --tags --always --dirty)" run sensostar_white_LAN_WLAN.yaml
+```
+
+```powershell
+# PowerShell
+esphome -s git_version (git describe --tags --always --dirty) run sensostar_white_LAN_WLAN.yaml
+```
+
+Use `run` or `compile` here: `upload` only flashes an existing binary and does not rebuild it.
+
 ### 5. First-boot fallback (WiFi variants)
 
 If no WiFi credentials are stored, the device opens an access point named **Sensostar**. Connect to it and enter your SSID and password via the captive portal. The AP-mode LED blinks rapidly until a connection is established.

@@ -15,9 +15,6 @@
 # ----- on_boot: gemeinsame Boot-Aktionen --------------------
 # WiFi- bzw. Ethernet-Module können weitere Aktionen anhängen.
 esphome:
-  platformio_options:
-    extra_scripts:
-      - pre:../../../scripts/git_version.py
   on_boot:
     priority: -100  # nach NVS-Restore ausführen
     then:
@@ -108,8 +105,14 @@ sensor:
       - lambda: return x * 3.6;   # Vbat via Spannungsteiler 39k--o--15k
 
 # ----- Substitutions ----------------------------------------
+# git_version wird beim Build per Kommandozeile gesetzt, z. B.:
+#   esphome -s git_version "$(git describe --tags --always --dirty)" run <datei>.yaml
+# Ohne -s bleibt der Default "unknown".
+# (Das frühere PlatformIO-extra_script greift bei esp-idf nicht mehr,
+#  weil ESPHome esp-idf inzwischen nativ ohne PlatformIO baut.)
 substitutions:
   api_key_display: !secret api_encryption_key
+  git_version: "unknown"
 
 # ----- Text-Sensoren ----------------------------------------
 text_sensor:
@@ -125,13 +128,9 @@ text_sensor:
     entity_category: diagnostic
     icon: mdi:git
     lambda: |-
-      #ifdef GIT_VERSION
-      return std::string(GIT_VERSION);
-      #else
-      return std::string("unknown");
-      #endif
+      return std::string("${git_version}");
     update_interval: 3600s
-    
+
   - platform: SensoStar_MBus
     status:
       name: "SensoStar Status"

@@ -1,6 +1,7 @@
 # ============================================================
-# sensostar_red.yaml  —  Hardware-Variante: ESP32-C6 / WiFi
-# Flash:  esphome upload sensostar_red.yaml --device COM12
+# sensostar_white_WLAN.yaml  —  Hardware-Variante: ESP32-C6 / WiFi
+# Flash (bash):       esphome -s git_version "$(git describe --tags --always --dirty)" run sensostar_white_WLAN.yaml --device COM12
+# Flash (PowerShell): esphome -s git_version (git describe --tags --always --dirty) run sensostar_white_WLAN.yaml --device COM12
 # Erase:  esptool --port COM12 erase_flash
 # ============================================================
 
