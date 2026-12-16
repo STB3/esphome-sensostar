@@ -257,6 +257,26 @@ esphome -s git_version (git describe --tags --always --dirty) run sensostar_whit
 
 Use `run` or `compile` here: `upload` only flashes an existing binary and does not rebuild it.
 
+#### Prebuilt firmware (GitHub Releases)
+
+Every [release](https://github.com/STB3/esphome-sensostar/releases) contains two binaries per hardware variant, built by GitHub Actions with `git_version` set to the release tag:
+
+| File | Use |
+|------|-----|
+| `<variant>-<tag>.factory.bin` | First flash over USB (includes bootloader and partition table), e.g. with [ESPHome Web](https://web.esphome.io) or `esptool --port COM12 write_flash 0x0 <file>` |
+| `<variant>-<tag>.ota.bin` | Update over the air via the device web UI or Home Assistant |
+
+`<variant>` is the name of the matching YAML file, e.g. `sensostar_white_LAN_WLAN-v3.1.0.factory.bin`.
+
+**Creating a release (maintainers):** push a tag starting with `v`, or create a new release with a new `v…` tag in the GitHub UI:
+
+```bash
+git tag v3.1.0
+git push origin v3.1.0
+```
+
+The workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) builds all five variants in parallel and attaches the binaries to the release (it creates the release if it does not exist yet). Running it manually from the *Actions* tab only builds and stores the binaries as workflow artifacts. Note: `SensoStar_MBus` is fetched from `main` at build time (`ref: main`), so a release contains the component as it was on `main` when the build ran.
+
 ### 4. Connect to WiFi (captive portal)
 
 No `secrets.yaml` is needed: the firmware contains no WiFi credentials. On first boot (or whenever no known network is reachable) the device opens an access point named **Sensostar**. Connect to it and enter your SSID and password via the captive portal. The credentials are stored on the device. The AP-mode LED blinks rapidly until a connection is established.

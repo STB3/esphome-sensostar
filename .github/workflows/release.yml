@@ -1,0 +1,126 @@
+# Baut alle Sensostar-Varianten und hängt die Firmware an ein GitHub-Release.
+#
+# Auslösen:
+#   git tag v3.1.0 && git push origin v3.1.0
+#   oder in GitHub: Releases -> Draft a new release -> neuer Tag v...
+#
+# Manuell (Actions -> Release firmware -> Run workflow) wird nur gebaut;
+# die Binaries landen dann als Workflow-Artefakte, nicht in einem Release.
+
+name: Release firmware
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # Muss min_version in den Device-YAMLs erfüllen (aktuell 2026.8.0).
+  ESPHOME_VERSION: "2026.11.3"
+
+jobs:
+  build:
+    name: Build ${{ matrix.variant }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant:
+          - sensostar_black
+          - sensostar_red
+          - sensostar_white_WLAN
+          - sensostar_white_LAN
+          - sensostar_white_LAN_WLAN
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # für git describe bei manuellen Läufen
+
+      - name: Determine version
+        id: version
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME}"
+          else
+            VERSION="$(git describe --tags --always --dirty)"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Firmware version: ${VERSION}"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: .github/workflows/release.yml
+
+      - name: Cache ESP-IDF toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/esphome
+          key: esphome-${{ env.ESPHOME_VERSION }}-${{ matrix.variant }}
+          restore-keys: |
+            esphome-${{ env.ESPHOME_VERSION }}-
+
+      - name: Install ESPHome
+        run: pip install "esphome==${ESPHOME_VERSION}"
+
+      - name: Compile
+        run: esphome -s git_version "${{ steps.version.outputs.version }}" compile "${{ matrix.variant }}.yaml"
+
+      - name: Collect binaries
+        run: |
+          NAME="$(esphome config "${{ matrix.variant }}.yaml" 2>/dev/null | sed -n 's/^  name: *//p' | head -n1 | tr -d "'\"")"
+          BUILD_DIR=".esphome/build/${NAME}"
+          echo "Build dir: ${BUILD_DIR}"
+          # Native esp-idf-Builds legen die Dateien unter build/ ab,
+          # PlatformIO-Builds unter .pioenvs/<name>/. find deckt beides ab.
+          FACTORY="$(find "${BUILD_DIR}" -name firmware.factory.bin -print -quit)"
+          OTA="$(find "${BUILD_DIR}" -name firmware.ota.bin -print -quit)"
+          if [ -z "${FACTORY}" ] || [ -z "${OTA}" ]; then
+            echo "::error::firmware.factory.bin oder firmware.ota.bin nicht gefunden in ${BUILD_DIR}"
+            find "${BUILD_DIR}" -name '*.bin'
+            exit 1
+          fi
+          mkdir -p dist
+          PREFIX="${{ matrix.variant }}-${{ steps.version.outputs.version }}"
+          cp "${FACTORY}" "dist/${PREFIX}.factory.bin"
+          cp "${OTA}" "dist/${PREFIX}.ota.bin"
+          ls -l dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.variant }}
+          path: dist/*.bin
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -l dist
+          # Release existiert schon, wenn es über die GitHub-Oberfläche angelegt wurde.
+          if ! gh release view "${TAG}" > /dev/null 2>&1; then
+            gh release create "${TAG}" --verify-tag --title "${TAG}" --generate-notes
+          fi
+          gh release upload "${TAG}" dist/*.bin --clobber
