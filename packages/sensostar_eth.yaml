@@ -24,5 +24,5 @@ ethernet:
     - output.turn_off: wifi_led
 
 web_server:
-  version: 2   # Ethernet W5500: nur 4 Sockets → Version 2, damit 1 Socket für OTA frei bleibt
+  version: 3
   port: 80

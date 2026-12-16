@@ -82,7 +82,7 @@ wifi:
 captive_portal:
 
 web_server:
-  version: 2   # konservativ wie in sensostar_eth.yaml
+  version: 3
   port: 80
 
 # ----- Diagnose-Sensoren ------------------------------------
