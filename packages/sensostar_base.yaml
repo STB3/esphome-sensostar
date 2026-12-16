@@ -111,7 +111,6 @@ sensor:
 # (Das frühere PlatformIO-extra_script greift bei esp-idf nicht mehr,
 #  weil ESPHome esp-idf inzwischen nativ ohne PlatformIO baut.)
 substitutions:
-  api_key_display: !secret api_encryption_key
   git_version: "unknown"
 
 # ----- Text-Sensoren ----------------------------------------
