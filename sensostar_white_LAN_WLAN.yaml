@@ -1,6 +1,7 @@
 # ============================================================
 # sensostar_white_LAN_WLAN.yaml — ESP32-C6 / LAN (W5500) + WLAN-Fallback
-# Flash:  esphome upload sensostar_white_LAN_WLAN.yaml --device COM12
+# Flash (bash):       esphome -s git_version "$(git describe --tags --always --dirty)" run sensostar_white_LAN_WLAN.yaml --device COM12
+# Flash (PowerShell): esphome -s git_version (git describe --tags --always --dirty) run sensostar_white_LAN_WLAN.yaml --device COM12
 # Erase:  esptool --port COM12 erase_flash
 #
 # Gleiche C6-Hauptplatine wie sensostar_white_LAN.yaml. LAN ist

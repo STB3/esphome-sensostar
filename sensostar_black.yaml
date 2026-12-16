@@ -1,6 +1,7 @@
 # ============================================================
 # sensostar_black.yaml  —  Hardware-Variante: ESP32-S3 / WiFi
-# Flash:  esphome upload sensostar_black.yaml --device COMxx
+# Flash (bash):       esphome -s git_version "$(git describe --tags --always --dirty)" run sensostar_black.yaml --device COMxx
+# Flash (PowerShell): esphome -s git_version (git describe --tags --always --dirty) run sensostar_black.yaml --device COMxx
 # Erase:  esptool --port COMxx erase_flash
 # ============================================================
 
