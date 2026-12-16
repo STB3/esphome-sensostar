@@ -112,6 +112,9 @@ sensor:
 #  weil ESPHome esp-idf inzwischen nativ ohne PlatformIO baut.)
 substitutions:
   git_version: "unknown"
+  # Sperrfenster nach MQTT-(Re-)Connect, in dem leere MQTT-Zugangsdaten
+  # verworfen werden (ms). Siehe globals: mqtt_connect_ms.
+  mqtt_empty_lock_ms: "60000"
 
 # ----- Text-Sensoren ----------------------------------------
 text_sensor:
@@ -209,6 +212,18 @@ globals:
     restore_value: no
     initial_value: 'false'
 
+  # Zeitpunkt (millis) des letzten MQTT-Connects. Manche Broker
+  # (z. B. ioBroker mit "Eigene States beim Verbinden publizieren")
+  # schicken nach dem Connect alte, teils leere States an die
+  # Command-Topics zurueck. Leere Werte fuer Adresse/Port/User/Passwort
+  # werden deshalb in den ersten ${mqtt_empty_lock_ms} ms nach jedem
+  # (Re-)Connect ignoriert. Bei 0 gilt das Fenster auch fuer die erste
+  # Minute nach dem Boot.
+  - id: mqtt_connect_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+
 # ----- MQTT -------------------------------------------------
 mqtt:
   enable_on_boot: false
@@ -216,6 +231,8 @@ mqtt:
   id: mqtt_broker
   username: ""
   password: ""
+  on_connect:
+    - lambda: 'id(mqtt_connect_ms) = millis();'
 
 text:
   - platform: template
@@ -223,11 +240,28 @@ text:
     name: "1. MQTT address"
     id: "broker_address"
     icon: "mdi:text"
-    optimistic: true
     internal: false
     entity_category: config
     #initial_value: ""
     restore_value: true
+    set_action:
+      # Leere Werte kurz nach (Re-)Connect verwerfen, siehe Kommentar bei globals.
+      - lambda: |-
+          std::string old = id(broker_address).state;
+          if (x.empty() && !old.empty() &&
+              millis() - id(mqtt_connect_ms) < ${mqtt_empty_lock_ms}) {
+            ESP_LOGW("mqtt", "MQTT address: leerer Wert kurz nach MQTT-Connect ignoriert");
+            // TemplateText speichert x direkt nach dieser Aktion ins NVS.
+            // Deshalb den alten Wert danach erneut setzen: speichert ihn
+            // zurueck und meldet ihn per MQTT an den Broker.
+            App.scheduler.set_timeout(nullptr, "restore_broker_address", 0, [old]() {
+              auto call = id(broker_address).make_call();
+              call.set_value(old);
+              call.perform();
+            });
+            return;
+          }
+          id(broker_address).publish_state(x);
     on_value:
       then:
         - logger.log:
@@ -242,11 +276,28 @@ text:
     name: "2. MQTT Port"
     id: "mqtt_port"
     icon: "mdi:text"
-    optimistic: true
     internal: false
     entity_category: config
     initial_value: "1883"
     restore_value: true
+    set_action:
+      # Leere Werte kurz nach (Re-)Connect verwerfen, siehe Kommentar bei globals.
+      - lambda: |-
+          std::string old = id(mqtt_port).state;
+          if (x.empty() && !old.empty() &&
+              millis() - id(mqtt_connect_ms) < ${mqtt_empty_lock_ms}) {
+            ESP_LOGW("mqtt", "MQTT Port: leerer Wert kurz nach MQTT-Connect ignoriert");
+            // TemplateText speichert x direkt nach dieser Aktion ins NVS.
+            // Deshalb den alten Wert danach erneut setzen: speichert ihn
+            // zurueck und meldet ihn per MQTT an den Broker.
+            App.scheduler.set_timeout(nullptr, "restore_mqtt_port", 0, [old]() {
+              auto call = id(mqtt_port).make_call();
+              call.set_value(old);
+              call.perform();
+            });
+            return;
+          }
+          id(mqtt_port).publish_state(x);
     on_value:
       then:
         - logger.log:
@@ -266,11 +317,28 @@ text:
     name: "3. MQTT Username"
     id: "mqtt_user"
     icon: "mdi:text"
-    optimistic: true
     internal: false
     entity_category: config
     #initial_value: ""
     restore_value: true
+    set_action:
+      # Leere Werte kurz nach (Re-)Connect verwerfen, siehe Kommentar bei globals.
+      - lambda: |-
+          std::string old = id(mqtt_user).state;
+          if (x.empty() && !old.empty() &&
+              millis() - id(mqtt_connect_ms) < ${mqtt_empty_lock_ms}) {
+            ESP_LOGW("mqtt", "MQTT Username: leerer Wert kurz nach MQTT-Connect ignoriert");
+            // TemplateText speichert x direkt nach dieser Aktion ins NVS.
+            // Deshalb den alten Wert danach erneut setzen: speichert ihn
+            // zurueck und meldet ihn per MQTT an den Broker.
+            App.scheduler.set_timeout(nullptr, "restore_mqtt_user", 0, [old]() {
+              auto call = id(mqtt_user).make_call();
+              call.set_value(old);
+              call.perform();
+            });
+            return;
+          }
+          id(mqtt_user).publish_state(x);
     on_value:
       then:
         - logger.log:
@@ -285,11 +353,28 @@ text:
     name: "4. MQTT Password"
     id: "mqtt_pwd"
     icon: "mdi:text"
-    optimistic: true
     internal: false
     entity_category: config
     #initial_value: ""
     restore_value: true
+    set_action:
+      # Leere Werte kurz nach (Re-)Connect verwerfen, siehe Kommentar bei globals.
+      - lambda: |-
+          std::string old = id(mqtt_pwd).state;
+          if (x.empty() && !old.empty() &&
+              millis() - id(mqtt_connect_ms) < ${mqtt_empty_lock_ms}) {
+            ESP_LOGW("mqtt", "MQTT Password: leerer Wert kurz nach MQTT-Connect ignoriert");
+            // TemplateText speichert x direkt nach dieser Aktion ins NVS.
+            // Deshalb den alten Wert danach erneut setzen: speichert ihn
+            // zurueck und meldet ihn per MQTT an den Broker.
+            App.scheduler.set_timeout(nullptr, "restore_mqtt_pwd", 0, [old]() {
+              auto call = id(mqtt_pwd).make_call();
+              call.set_value(old);
+              call.perform();
+            });
+            return;
+          }
+          id(mqtt_pwd).publish_state(x);
     on_value:
       then:
         - logger.log:
