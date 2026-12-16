@@ -48,10 +48,12 @@ esphome-sensostar/
 ├── sensostar_red.yaml          # Device file: ESP32-C6 / WiFi  (red PCB)
 ├── sensostar_white_WLAN.yaml    # Device file: ESP32-C6 / WiFi  (white PCB)
 ├── sensostar_white_LAN.yaml     # Device file: ESP32-C6 / Wired LAN via W5500 (white PCB)
+├── sensostar_white_LAN_WLAN.yaml # Device file: ESP32-C6 / Wired LAN (W5500) + WiFi fallback (white PCB)
 └── packages/
     ├── sensostar_base.yaml     # Shared: sensors, MQTT, scripts, LED outputs
     ├── sensostar_wifi.yaml     # Connectivity: WiFi + AP-mode blink
-    └── sensostar_eth.yaml      # Connectivity: W5500 Ethernet
+    ├── sensostar_eth.yaml      # Connectivity: W5500 Ethernet
+    └── sensostar_eth_wifi.yaml # Connectivity: W5500 Ethernet + WiFi fallback
 ```
 
 Each device file defines board-specific substitutions (chip, pin mapping) and then includes two packages:
@@ -59,7 +61,7 @@ Each device file defines board-specific substitutions (chip, pin mapping) and th
 ```yaml
 packages:
   base:         !include packages/sensostar_base.yaml
-  connectivity: !include packages/sensostar_wifi.yaml   # or sensostar_eth.yaml
+  connectivity: !include packages/sensostar_wifi.yaml   # or sensostar_eth.yaml / sensostar_eth_wifi.yaml
 ```
 
 ### Hardware Variants
@@ -70,8 +72,19 @@ packages:
 | `sensostar_red.yaml` | Red | ESP32-C6 | WiFi |
 | `sensostar_white_WLAN.yaml` | White | ESP32-C6 | WiFi |
 | `sensostar_white_LAN.yaml` | White | ESP32-C6 | Wired LAN (W5500) |
+| `sensostar_white_LAN_WLAN.yaml` | White | ESP32-C6 | Wired LAN (W5500) + WiFi fallback |
 
-> The white PCB is available in two variants: use `sensostar_white_WLAN.yaml` for the WiFi-only version and `sensostar_white_LAN.yaml` for the wired Ethernet expansion board (W5500 via FFC adapter).
+> The white PCB is available in three variants: use `sensostar_white_WLAN.yaml` for the WiFi-only version, `sensostar_white_LAN.yaml` for the wired Ethernet expansion board (W5500 via FFC adapter), and `sensostar_white_LAN_WLAN.yaml` for the Ethernet expansion board with automatic WiFi fallback (requires ESPHome 2026.8.0 or newer).
+
+### Link LED (green) — `sensostar_white_LAN_WLAN.yaml`
+
+| LED pattern | Meaning |
+|-------------|---------|
+| Steady on | Wired LAN connected (preferred interface) |
+| Slow blink (1 s on / 1 s off) | LAN cable or W5500 module disconnected, WiFi fallback active |
+| Short flash (0.2 s on / 1 s off) | No connection (neither LAN nor WiFi) |
+
+> **Note:** A blinking LED does not necessarily mean the device is offline. If WiFi is configured, the device stays reachable via WiFi while LAN is down. Watch the blink rhythm: a slow, even blink means WiFi fallback; a short flash means no connection at all. The **SensoStar Active Network** diagnostic sensor shows the active interface (`LAN`, `WLAN` or `getrennt`).
 
 ---
 
@@ -280,10 +293,12 @@ All settings are stored in NVS and survive reboots.
 | `packages/sensostar_base.yaml` | Shared base: sensors, MQTT, scripts, LED outputs |
 | `packages/sensostar_wifi.yaml` | WiFi connectivity module |
 | `packages/sensostar_eth.yaml` | Wired LAN (W5500) connectivity module |
+| `packages/sensostar_eth_wifi.yaml` | Wired LAN (W5500) + WiFi fallback connectivity module |
 | `sensostar_black.yaml` | Device file: Black PCB, ESP32-S3, WiFi |
 | `sensostar_red.yaml` | Device file: Red PCB, ESP32-C6, WiFi |
 | `sensostar_white_WLAN.yaml` | Device file: white PCB, ESP32-C6, WiFi |
 | `sensostar_white_LAN.yaml` | Device file: white PCB, ESP32-C6, Wired LAN |
+| `sensostar_white_LAN_WLAN.yaml` | Device file: white PCB, ESP32-C6, Wired LAN + WiFi fallback |
 
 ---
 
