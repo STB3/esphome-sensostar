@@ -322,9 +322,13 @@ The cooling sensor is disabled by default in Home Assistant, because heat-only m
 2. Select **SensoStar Cooling Energy** and open its **Settings** (top right)
 3. Turn on **Enabled** and select **Update**
 
-The entity appears after a short delay. No firmware change is needed. When MQTT is used without Home Assistant (e.g. with ioBroker), the value is always published if the meter sends it.
+The entity appears after a short delay. No firmware change is needed.
 
-To have the sensor enabled from the start, remove `disabled_by_default: true` from `cooling_energy` in `packages/sensostar_base.yaml` before the device is added to Home Assistant.
+> **Web interface of the device:** The cooling sensor is hidden there as well. Click the **Show All** button to display it. The button is easy to miss: it is at the very bottom of the entity list, just above the OTA update section. The sensor is hidden again when the page is reloaded.
+
+When MQTT is used without Home Assistant (e.g. with ioBroker), the value is always published if the meter sends it.
+
+To have the sensor enabled in Home Assistant and visible in the web interface from the start, remove `disabled_by_default: true` from `cooling_energy` in `packages/sensostar_base.yaml` before the device is added to Home Assistant.
 
 ---
 
