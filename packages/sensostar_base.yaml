@@ -216,7 +216,7 @@ globals:
   # Zeitpunkt (millis) des letzten MQTT-Connects. Manche Broker
   # (z. B. ioBroker mit "Eigene States beim Verbinden publizieren")
   # schicken nach dem Connect alte, teils leere States an die
-  # Command-Topics zurueck. Leere Werte fuer Adresse/Port/User/Passwort
+  # Command-Topics zurueck. Leere Werte fuer Adresse/Port/User
   # werden deshalb in den ersten ${mqtt_empty_lock_ms} ms nach jedem
   # (Re-)Connect ignoriert. Bei 0 gilt das Fenster auch fuer die erste
   # Minute nach dem Boot.
@@ -354,36 +354,17 @@ text:
     name: "4. MQTT Password"
     id: "mqtt_pwd"
     icon: "mdi:text"
-    internal: false
+    # internal: Passwort nicht per MQTT oder Home-Assistant-API ausgeben.
+    # Im Web-UI bleibt es dank web_server include_internal einstellbar.
+    internal: true
     entity_category: config
-    #initial_value: ""
     restore_value: true
-    set_action:
-      # Leere Werte kurz nach (Re-)Connect verwerfen, siehe Kommentar bei globals.
-      - lambda: |-
-          std::string old = id(mqtt_pwd).state;
-          if (x.empty() && !old.empty() &&
-              millis() - id(mqtt_connect_ms) < ${mqtt_empty_lock_ms}) {
-            ESP_LOGW("mqtt", "MQTT Password: leerer Wert kurz nach MQTT-Connect ignoriert");
-            // TemplateText speichert x direkt nach dieser Aktion ins NVS.
-            // Deshalb den alten Wert danach erneut setzen: speichert ihn
-            // zurueck und meldet ihn per MQTT an den Broker.
-            App.scheduler.set_timeout(nullptr, "restore_mqtt_pwd", 0, [old]() {
-              auto call = id(mqtt_pwd).make_call();
-              call.set_value(old);
-              call.perform();
-            });
-            return;
-          }
-          id(mqtt_pwd).publish_state(x);
+    optimistic: true
     on_value:
       then:
-        - logger.log:
-            format: "%s"
-            args: ["x.c_str()"]
         - lambda: |-
             id(mqtt_broker).set_password(x.c_str());
-            ESP_LOGI("mqtt", "MQTT password set to %s", x.c_str());
+            ESP_LOGI("mqtt", "MQTT password updated");
 
 switch:
   - platform: template

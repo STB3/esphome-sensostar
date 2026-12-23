@@ -288,16 +288,29 @@ The wired LAN variant (`sensostar_white_LAN.yaml`) needs no WiFi setup at all. T
 
 MQTT is disabled by default. After the device appears in Home Assistant or the web interface, set the broker parameters under **Controls**:
 
-1. Enter **MQTT address**, **MQTT port** (default: 1883), **MQTT username**, **MQTT password**
+1. Enter **MQTT address**, **MQTT port** (default: 1883), **MQTT username**, **MQTT password** (the password can only be set in the web interface, see below)
 2. Enable the **MQTT Enabled** switch
 
 All settings are stored in NVS and survive reboots.
 
-> **Note:** During the first minute after boot and after every MQTT (re)connect, the firmware ignores attempts to **clear** these fields (see *Troubleshooting* below). Entering a new, non-empty value always works. To clear a field on purpose, wait one minute and try again.
+> **Note:** During the first minute after boot and after every MQTT (re)connect, the firmware ignores attempts to **clear** the address, port and username (see *Troubleshooting* below). Entering a new, non-empty value always works. To clear a field on purpose, wait one minute and try again.
+
+#### MQTT password
+
+The MQTT password can only be set in the device's web interface. It is not sent to Home Assistant or the MQTT broker, and it is not written to the log. The web interface shows `********` instead of the stored password.
+
+**Updating from v2.2.0-beta.1 or older:** these versions published the password in plain text as a retained MQTT message and logged it when it was changed. The stored password is kept during the update, but the old copies must be removed by hand:
+
+1. After the update, delete the retained topics on the broker (`<device>` is the device name, e.g. `sensostar-v2-a1b2c3`), for example with an MQTT client:
+   ```bash
+   mosquitto_pub -h <broker> -u <user> -P <password> -r -n -t "<device>/text/4__mqtt_password/state"
+   mosquitto_pub -h <broker> -u <user> -P <password> -r -n -t "homeassistant/text/<device>/4__mqtt_password/config"
+   ```
+2. Change the MQTT password on the broker, then enter the new one in the web interface. The old password may still be in the Home Assistant database, backups and logs.
 
 #### Troubleshooting: MQTT settings lost after a reboot
 
-Some users reported that the MQTT address, port, username or password were empty or wrong after the device restarted. The MQTT settings are exposed as MQTT entities themselves, so anything that publishes to their command topics overwrites the values stored in NVS.
+Some users reported that the MQTT address, port, username or password were empty or wrong after the device restarted. The MQTT address, port and username are exposed as MQTT entities themselves, so anything that publishes to their command topics overwrites the values stored in NVS.
 
 The cause is the broker writing old states back to the device when it reconnects. With the **ioBroker MQTT adapter** (server mode) both of these options must be **unticked**:
 
@@ -306,7 +319,7 @@ The cause is the broker writing old states back to the device when it reconnects
 
 Otherwise ioBroker sends its own copy of the device's states, including the MQTT settings, back to the device every time it reconnects.
 
-As an additional safeguard, the firmware ignores **empty** values for MQTT address, port, username and password during the first 60 seconds after each MQTT (re)connect (and after boot). The device then reports its stored value back, so the broker's copy is corrected as well. Non-empty values are still accepted at any time. To clear a field on purpose, wait one minute after a (re)connect. The window can be changed with the substitution `mqtt_empty_lock_ms` in `packages/sensostar_base.yaml`. This does not protect against a broker sending *wrong non-empty* values, so the ioBroker settings above are still recommended.
+As an additional safeguard, the firmware ignores **empty** values for MQTT address, port and username during the first 60 seconds after each MQTT (re)connect (and after boot). The device then reports its stored value back, so the broker's copy is corrected as well. Non-empty values are still accepted at any time. To clear a field on purpose, wait one minute after a (re)connect. The window can be changed with the substitution `mqtt_empty_lock_ms` in `packages/sensostar_base.yaml`. This does not protect against a broker sending *wrong non-empty* values, so the ioBroker settings above are still recommended.
 
 > **Note:** Without a Home Assistant API connection, ESPHome restarts the device every 10 hours (`api: reboot_timeout: 600min` in `packages/sensostar_base.yaml`). This is expected and, with the broker configured as above, has no negative effect on MQTT operation.
 
@@ -354,7 +367,8 @@ To have the sensor enabled in Home Assistant and visible in the web interface fr
 This repository **does not** contain any private configuration, and the firmware needs none at build time:
 
 - WiFi credentials are entered via the captive portal (AP **Sensostar**) and stored on the device
-- MQTT broker settings are entered via the web interface or Home Assistant and stored in NVS
+- MQTT broker settings are entered via the web interface or Home Assistant (password: web interface only) and stored in NVS
+- The MQTT password is not published via MQTT or the Home Assistant API and is not logged
 
 No `secrets.yaml` is required to build or flash the firmware.
 

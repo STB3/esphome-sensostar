@@ -30,6 +30,7 @@ captive_portal:
 web_server:
   version: 3   # WiFi: alle 4 Sockets verfügbar
   port: 80
+  include_internal: true
 
 # ----- WiFi-spezifischer Sensor: Signalstärke ---------------
 sensor:
