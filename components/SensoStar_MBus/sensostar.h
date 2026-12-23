@@ -29,10 +29,23 @@ class SensoStarComponent : public PollingComponent, public uart::UARTDevice {
   SUB_SENSOR(temperature_flow)
   SUB_SENSOR(temperature_return)
   SUB_SENSOR(temperature_diff)
+  // Maximum values reported by the meter (DIF function "maximum")
+  SUB_SENSOR(max_power)
+  SUB_SENSOR(max_flow)
+  SUB_SENSOR(max_temperature_flow)
+  SUB_SENSOR(max_temperature_return)
+  SUB_SENSOR(max_temperature_diff)
+  // Values stored at the last due date (storage number 1)
+  SUB_SENSOR(due_date_energy)
+  SUB_SENSOR(due_date_volume)
+  SUB_SENSOR(operating_days)
 #endif
 
 #ifdef USE_TEXT_SENSOR
   SUB_TEXT_SENSOR(status)
+  SUB_TEXT_SENSOR(serial_number)
+  SUB_TEXT_SENSOR(meter_time)
+  SUB_TEXT_SENSOR(due_date)
 #endif
 
   void set_data_led(output::BinaryOutput *data_led) { this->data_led_ = data_led; } // flash LED 
@@ -55,6 +68,14 @@ class SensoStarComponent : public PollingComponent, public uart::UARTDevice {
   uint8_t init_state_{0};
   bool trigger_next_{true};
   bool FCB_;
+
+  // ----- Extended readout: single-item requests after each normal readout -----
+  void build_extra_list_();
+  void send_extra_(uint32_t now);
+  std::vector<uint8_t> extra_ids_;
+  size_t extra_idx_{0};
+  uint32_t extra_due_{0};
+  bool extra_active_{false};
 
   output::BinaryOutput *data_led_{nullptr}; // LED related
   uint32_t data_led_off_time_{0}; // LED related
