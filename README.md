@@ -312,6 +312,20 @@ As an additional safeguard, the firmware ignores **empty** values for MQTT addre
 
 Credit: solution reported by *nuelle* and confirmed by *Sesamstrasse* in the [Home Assistant community thread](https://community.home-assistant.io/t/engelmann-sensostar-heat-meter-integration-with-esphome/923774/98).
 
+#### Updating from v2.2.0-beta.1 or earlier with MQTT and Home Assistant
+
+The MQTT `unique_id` of each entity now contains the MAC address of the module, so several modules can be used with the same Home Assistant. Before, all modules sent the same IDs, and Home Assistant only accepted the entities of the first one.
+
+Home Assistant treats the new IDs as new entities. If the module was already connected via MQTT, the entities would appear again with the suffix `_2` after the next Home Assistant restart, and the old ones would become unavailable. To keep the entity names:
+
+1. Update the firmware
+2. Before restarting Home Assistant, delete the device under **Settings → Devices & services → MQTT**
+3. Restart the module (e.g. with **Reboot** in its web interface)
+
+The entities are then created again with their default names. Names, areas and other settings changed by hand must be set again.
+
+This only concerns modules connected to Home Assistant via MQTT. The native ESPHome integration and the MQTT topics (e.g. for ioBroker) are unchanged.
+
 ### 6. Combined heat/cooling meters (optional)
 
 Combined heat/cooling meters count heat and cooling separately. Heat energy is shown as **SensoStar Energy**, cooling energy as **SensoStar Cooling Energy**.
