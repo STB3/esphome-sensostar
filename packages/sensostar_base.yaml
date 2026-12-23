@@ -230,6 +230,9 @@ mqtt:
   enable_on_boot: false
   broker: ""
   id: mqtt_broker
+  # unique_id mit MAC-Adresse. Der Default "legacy" ist bei allen Modulen
+  # gleich, Home Assistant verwirft dann die Sensoren ab dem zweiten Modul.
+  discovery_unique_id_generator: mac
   username: ""
   password: ""
   on_connect:
