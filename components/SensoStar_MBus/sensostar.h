@@ -22,13 +22,13 @@ class SensoStarComponent : public PollingComponent, public uart::UARTDevice {
 
 #ifdef USE_SENSOR
   SUB_SENSOR(energy)
+  SUB_SENSOR(cooling_energy)
   SUB_SENSOR(volume)
   SUB_SENSOR(power)
   SUB_SENSOR(flow)
   SUB_SENSOR(temperature_flow)
   SUB_SENSOR(temperature_return)
   SUB_SENSOR(temperature_diff)
-  SUB_SENSOR(calculated_power)
 #endif
 
 #ifdef USE_TEXT_SENSOR
