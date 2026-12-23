@@ -81,6 +81,9 @@ sensor:
   - platform: SensoStar_MBus
     energy:
       name: "SensoStar Energy"
+    cooling_energy:                      # nur bei kombinierten Wärme-/Kältezählern
+      name: "SensoStar Cooling Energy"
+      disabled_by_default: true
     volume:
       name: "SensoStar Volume"
     power:
@@ -93,8 +96,6 @@ sensor:
       name: "SensoStar Return Temperature"
     temperature_diff:
       name: "SensoStar Temperature Difference"
-#    calculated_power:
-#      name: "SensoStar Calculated Power"
 
   - platform: adc
     pin: ${pin_adc_input}

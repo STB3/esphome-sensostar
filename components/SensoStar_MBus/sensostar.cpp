@@ -38,6 +38,8 @@ void SensoStarComponent::publish_nans_(){
 #ifdef USE_SENSOR
     if (this->energy_sensor_)
         this->energy_sensor_->publish_state(NAN);
+    if (this->cooling_energy_sensor_)
+        this->cooling_energy_sensor_->publish_state(NAN);
     if (this->volume_sensor_)
         this->volume_sensor_->publish_state(NAN);
     if (this->power_sensor_)
@@ -50,8 +52,6 @@ void SensoStarComponent::publish_nans_(){
         this->temperature_return_sensor_->publish_state(NAN);
     if (this->temperature_diff_sensor_)
         this->temperature_diff_sensor_->publish_state(NAN);
-    if (this->calculated_power_sensor_)
-        this->calculated_power_sensor_->publish_state(NAN);
 #endif
 }
 
@@ -143,9 +143,6 @@ void SensoStarComponent::loop() {
                     ESP_LOGW(TAG, "Unknown frame");
                 }
                 else {
-                    // Store values for calculated_power
-                    double flow = -127;
-                    double tdiff = -127;
                     // Decode
 					this->flash_data_led_(); // Flash LED when new data arrived
                     uint8_t i = 19; // Skip start header and fixed data header
@@ -193,12 +190,20 @@ void SensoStarComponent::loop() {
                         // Parce
                         // DIF
                         uint8_t f = ( this->data_[i_DIF]&0x30 ) >> 4; // Function (normal 0x00 for instantaneous value)
+                        // DIFE (optional): storage number, tariff, subunit
+                        uint8_t dife = (this->data_[i_DIF] & 0x80) ? this->data_[i_DIF + 1] : 0x00;
+                        uint8_t tariff = (dife & 0x30) >> 4;
+                        // Current value of the meter itself: no storage number (billing date), no subunit (pulse input)
+                        bool is_current = (this->data_[i_DIF] & 0x40) == 0 && (dife & 0xCF) == 0;
                         // VIF
                         uint8_t vif = this->data_[i_VIF] & 0x7f;
                         if ( (vif&0x78) == 0x00 && f == 0x00){ // Energy (Wh)
 #ifdef USE_SENSOR
-                            if (this->energy_sensor_)
-                                this->energy_sensor_->publish_state(convert_value(result, (vif&0x07) - 3) / 1000);
+                            double energy = convert_value(result, (vif&0x07) - 3) / 1000;
+                            if (is_current && tariff == 0 && this->energy_sensor_)
+                                this->energy_sensor_->publish_state(energy);
+                            else if (is_current && tariff == 1 && this->cooling_energy_sensor_)
+                                this->cooling_energy_sensor_->publish_state(energy);
 #endif
                         }
                         else if ( (vif&0x78) == 0x10 && f == 0x00){ // Volume (m3)
@@ -217,9 +222,8 @@ void SensoStarComponent::loop() {
                         }
                         else if ( (vif&0x78) == 0x38 && f == 0x00){ // Volume Flow (m3/h)
 #ifdef USE_SENSOR
-                            flow = convert_value(result, (vif&0x07) - 6);
                             if (this->flow_sensor_)
-                                this->flow_sensor_->publish_state(flow);
+                                this->flow_sensor_->publish_state(convert_value(result, (vif&0x07) - 6));
 #endif
                         }
                         else if ( (vif&0x7C) == 0x58 && f == 0x00){ // Flow Temperature (C)
@@ -236,9 +240,8 @@ void SensoStarComponent::loop() {
                         }
                         else if ( (vif&0x7C) == 0x60 && f == 0x00){ // Temperature Difference (K)
 #ifdef USE_SENSOR
-                            tdiff = convert_value(result, (vif&0x03) - 3);
                             if (this->temperature_diff_sensor_)
-                                this->temperature_diff_sensor_->publish_state(tdiff);
+                                this->temperature_diff_sensor_->publish_state(convert_value(result, (vif&0x03) - 3));
 #endif
                         }
                         else if ( this->data_[i_VIF] == 0xfd && this->data_[i_VIF+1] == 0x17 ) { // Error flags (binary)
@@ -309,18 +312,6 @@ void SensoStarComponent::loop() {
                             break;
                         }
                     }
-                    
-#ifdef USE_SENSOR
-                    if (this->calculated_power_sensor_) {
-                        if (tdiff == -127 || flow == -127)
-                            this->calculated_power_sensor_->publish_state(NAN);
-                        else if (flow > 0)
-                            this->calculated_power_sensor_->publish_state(flow / 3.6 * 4193 * tdiff);
-                        else
-                            this->calculated_power_sensor_->publish_state(0);
-                    }
-#endif
-
                 }
             }
             

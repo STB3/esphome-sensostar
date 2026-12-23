@@ -10,6 +10,7 @@ This ESPHome integration enables reading detailed heat consumption data from Eng
 
 - 📊 **Sensor Readings**
   - Energy consumption (kWh)
+  - Cooling energy (kWh) for combined heat/cooling meters, see [Combined heat/cooling meters](#6-combined-heatcooling-meters-optional)
   - Flow rate (m³/h)
   - Volume (m³)
   - Power (W)
@@ -310,6 +311,24 @@ As an additional safeguard, the firmware ignores **empty** values for MQTT addre
 > **Note:** Without a Home Assistant API connection, ESPHome restarts the device every 10 hours (`api: reboot_timeout: 600min` in `packages/sensostar_base.yaml`). This is expected and, with the broker configured as above, has no negative effect on MQTT operation.
 
 Credit: solution reported by *nuelle* and confirmed by *Sesamstrasse* in the [Home Assistant community thread](https://community.home-assistant.io/t/engelmann-sensostar-heat-meter-integration-with-esphome/923774/98).
+
+### 6. Combined heat/cooling meters (optional)
+
+Combined heat/cooling meters count heat and cooling separately. Heat energy is shown as **SensoStar Energy**, cooling energy as **SensoStar Cooling Energy**.
+
+The cooling sensor is disabled by default in Home Assistant, because heat-only meters do not send this value. To enable it:
+
+1. Open the device in Home Assistant and select the link showing the number of disabled entities (e.g. *+1 disabled entity*)
+2. Select **SensoStar Cooling Energy** and open its **Settings** (top right)
+3. Turn on **Enabled** and select **Update**
+
+The entity appears after a short delay. No firmware change is needed.
+
+> **Web interface of the device:** The cooling sensor is hidden there as well. Click the **Show All** button to display it. The button is easy to miss: it is at the very bottom of the entity list, just above the OTA update section. The sensor is hidden again when the page is reloaded.
+
+When MQTT is used without Home Assistant (e.g. with ioBroker), the value is always published if the meter sends it.
+
+To have the sensor enabled in Home Assistant and visible in the web interface from the start, remove `disabled_by_default: true` from `cooling_energy` in `packages/sensostar_base.yaml` before the device is added to Home Assistant.
 
 ---
 
