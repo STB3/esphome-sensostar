@@ -20,7 +20,7 @@ permissions:
 
 env:
   # Muss min_version in den Device-YAMLs erfüllen (aktuell 2026.8.0).
-  ESPHOME_VERSION: "2026.11.3"
+  ESPHOME_VERSION: "2026.12.3"
 
 jobs:
   build:
