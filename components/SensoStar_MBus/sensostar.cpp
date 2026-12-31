@@ -316,6 +316,16 @@ void SensoStarComponent::loop() {
                         bool cooling = f == 0x00 && storage == 0 && plain && tariff == 1; // cooling energy of combined meters
                         bool is_max = f == 0x01 && storage == 0 && plain && tariff == 0;
                         bool due = f == 0x00 && storage == 1 && plain && tariff == 0;
+                        // Some meters (e.g. SensoStar E) send the maximum delta T without the DIF function "maximum" (02 61
+                        // instead of 12 61). In answers to a maximum item request (0x10 to 0x14), such a value is the
+                        // maximum and must not overwrite the current reading.
+                        if (is_extra && cur) {
+                            uint8_t item = this->extra_ids_[this->extra_current_];
+                            if (item >= 0x10 && item <= 0x14) {
+                                cur = false;
+                                is_max = true;
+                            }
+                        }
                         // VIF
                         uint8_t vif = this->data_[i_VIF] & 0x7f;
                         bool vif_ext = this->data_[i_VIF] == 0xfd || this->data_[i_VIF] == 0xfb;
