@@ -17,6 +17,9 @@ This ESPHome integration enables reading detailed heat consumption data from Eng
   - Flow temperature (°C)
   - Return temperature (°C)
   - Temperature difference (ΔT)
+  - Maximum power, flow, flow/return temperature and ΔT
+  - Due-date energy, volume and date
+  - Operating days, serial number, meter clock
   - Meter status (text)
   - Battery voltage (via ADC)
 
@@ -36,6 +39,37 @@ This ESPHome integration enables reading detailed heat consumption data from Eng
   - Wi-Fi / Ethernet link status
   - Heartbeat (device activity)
   - New data received from the SensoStar meter
+
+---
+
+### Additional values (extended readout)
+
+These values change rarely, so they are read in passes. After startup the component reads all configured
+extra values once, one single-item request after each normal readout (a pass over *n* values takes about
+*n × update_interval*). After a complete pass the extra requests pause until the next pass, by default once
+every 24 h. Only configured sensors are requested; the meter time is therefore the meter clock at the
+last pass.
+
+A failed request (timeout, bad checksum, no data) is retried in a later cycle of the same pass, up to
+`extended_max_retries` times per value; a value that still fails, e.g. because the meter does not support
+it, is requested again in the next pass only.
+
+```yaml
+SensoStar_MBus:
+  extended_update_interval: 24h   # time between passes (default 24h, 1 min to 30 days)
+  extended_max_retries: 3         # retries per value and pass (default 3)
+```
+
+| Item ID | Value | Option |
+|---|---|---|
+| `0x00` | Fabrication / serial number | `serial_number` (text) |
+| `0x01` | Meter date and time | `meter_time` (text) |
+| `0x0A` | Operating time | `operating_days` |
+| `0x10` / `0x11` | Maximum flow / power | `max_flow` / `max_power` |
+| `0x12` / `0x13` / `0x14` | Maximum flow temp / return temp / ΔT | `max_temperature_flow` / `_return` / `_diff` |
+| `0x15` / `0x16` / `0x18` | Due date / energy / volume at due date | `due_date` (text) / `due_date_energy` / `due_date_volume` |
+
+In the base package these sensors are disabled by default in Home Assistant and can be enabled there, like the cooling energy sensor.
 
 ---
 

@@ -96,6 +96,32 @@ sensor:
       name: "SensoStar Return Temperature"
     temperature_diff:
       name: "SensoStar Temperature Difference"
+    # Maximal- und Stichtagswerte (ein Wert pro Messzyklus, rotierend), in Home Assistant
+    # zunächst deaktiviert
+    max_power:
+      name: "SensoStar Max Power"
+      disabled_by_default: true
+    max_flow:
+      name: "SensoStar Max Flow"
+      disabled_by_default: true
+    max_temperature_flow:
+      name: "SensoStar Max Flow Temperature"
+      disabled_by_default: true
+    max_temperature_return:
+      name: "SensoStar Max Return Temperature"
+      disabled_by_default: true
+    max_temperature_diff:
+      name: "SensoStar Max Temperature Difference"
+      disabled_by_default: true
+    due_date_energy:
+      name: "SensoStar Due Date Energy"
+      disabled_by_default: true
+    due_date_volume:
+      name: "SensoStar Due Date Volume"
+      disabled_by_default: true
+    operating_days:
+      name: "SensoStar Operating Days"
+      disabled_by_default: true
 
   - platform: adc
     pin: ${pin_adc_input}
@@ -137,6 +163,15 @@ text_sensor:
   - platform: SensoStar_MBus
     status:
       name: "SensoStar Status"
+    serial_number:
+      name: "SensoStar Serial Number"
+      disabled_by_default: true
+    meter_time:
+      name: "SensoStar Meter Time"
+      disabled_by_default: true
+    due_date:
+      name: "SensoStar Due Date"
+      disabled_by_default: true
 
 # ----- Ausgänge (GPIO) --------------------------------------
 output:
