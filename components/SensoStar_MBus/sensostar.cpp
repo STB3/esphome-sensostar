@@ -2,6 +2,10 @@
 #include <vector>
 #include "esphome/core/log.h"
 #include "esphome/core/helpers.h"
+// format_hex_pretty() lives here since ESPHome 2026.5; helpers.h stopped including it in 2026.11
+#if __has_include("esphome/core/alloc_helpers.h")
+#include "esphome/core/alloc_helpers.h"
+#endif
 
 namespace esphome {
 namespace sensostar {
