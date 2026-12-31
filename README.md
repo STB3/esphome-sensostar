@@ -44,8 +44,21 @@ This ESPHome integration enables reading detailed heat consumption data from Eng
 
 ### Additional values (extended readout)
 
-After each normal readout the component sends one extra single-item request (round robin), so these values
-refresh every *(number of configured extra sensors × update_interval)*. Only configured sensors are requested.
+These values change rarely, so they are read in passes. After startup the component reads all configured
+extra values once, one single-item request after each normal readout (a pass over *n* values takes about
+*n × update_interval*). After a complete pass the extra requests pause until the next pass, by default once
+every 24 h. Only configured sensors are requested; the meter time is therefore the meter clock at the
+last pass.
+
+A failed request (timeout, bad checksum, no data) is retried in a later cycle of the same pass, up to
+`extended_max_retries` times per value; a value that still fails, e.g. because the meter does not support
+it, is requested again in the next pass only.
+
+```yaml
+SensoStar_MBus:
+  extended_update_interval: 24h   # time between passes (default 24h, 1 min to 30 days)
+  extended_max_retries: 3         # retries per value and pass (default 3)
+```
 
 | Item ID | Value | Option |
 |---|---|---|

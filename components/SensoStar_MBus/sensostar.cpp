@@ -45,9 +45,32 @@ void SensoStarComponent::build_extra_list_() {
 #endif
 }
 
+// Called after each successful normal readout: starts a new pass when one is due and
+// schedules the next single-item request of the running pass.
+void SensoStarComponent::schedule_extra_(uint32_t now) {
+    if (this->extra_ids_.empty())
+        return;
+    if (!this->extra_pass_running_) {
+        if (this->extra_pass_done_once_ && now - this->extra_pass_start_ < this->extended_update_interval_)
+            return;  // pause between passes
+        this->extra_pass_running_ = true;
+        this->extra_pass_done_once_ = true;
+        this->extra_pass_start_ = now;
+        this->extra_pending_.clear();
+        for (uint8_t i = 0; i < this->extra_ids_.size(); i++)
+            this->extra_pending_.push_back(i);
+        this->extra_fails_.assign(this->extra_ids_.size(), 0);
+        ESP_LOGD(TAG, "Extended readout: starting pass over %u items", (unsigned) this->extra_ids_.size());
+    }
+    if (!this->extra_pending_.empty())
+        this->extra_due_ = (now + 300) | 1;  // never 0, which means "nothing scheduled"
+}
+
 void SensoStarComponent::send_extra_(uint32_t now) {
-    uint8_t id = this->extra_ids_[this->extra_idx_ % this->extra_ids_.size()];
-    this->extra_idx_++;
+    if (this->extra_pending_.empty())
+        return;
+    this->extra_current_ = this->extra_pending_.front();
+    uint8_t id = this->extra_ids_[this->extra_current_];
     std::vector<uint8_t> msg = long_frame({0x53, 0xFE, 0x51, 0x0F, 0x00, 0x00, 0x01, 0x59, id});
     ESP_LOGV(TAG, "M-Bus write (item 0x%02X): %s", id, format_hex_pretty(msg).c_str());
     this->flush();
@@ -57,6 +80,32 @@ void SensoStarComponent::send_extra_(uint32_t now) {
     this->last_send_tx_offset_ = msg.size() * 11 * 1000 / 2400;
     this->receiving_ = 1;
     this->extra_active_ = true;
+}
+
+// Outcome of the request in flight. A failed item goes to the end of the queue and is retried in a
+// later cycle, at most extended_max_retries times per pass; then it waits for the next pass.
+void SensoStarComponent::extra_result_(bool ok, const char *reason) {
+    this->extra_active_ = false;
+    if (this->extra_pending_.empty() || this->extra_pending_.front() != this->extra_current_)
+        return;
+    uint8_t idx = this->extra_current_;
+    uint8_t id = this->extra_ids_[idx];
+    this->extra_pending_.erase(this->extra_pending_.begin());
+    if (!ok) {
+        this->extra_fails_[idx]++;
+        if (this->extra_fails_[idx] <= this->extended_max_retries_) {
+            ESP_LOGD(TAG, "Extended readout: item 0x%02X failed (%s), retry %u/%u later", id, reason,
+                     this->extra_fails_[idx], this->extended_max_retries_);
+            this->extra_pending_.push_back(idx);
+        } else {
+            ESP_LOGW(TAG, "Extended readout: item 0x%02X failed (%s), giving up until the next pass", id, reason);
+        }
+    }
+    if (this->extra_pending_.empty()) {
+        this->extra_pass_running_ = false;
+        ESP_LOGD(TAG, "Extended readout: pass complete, next pass in %u s",
+                 (unsigned) (this->extended_update_interval_ / 1000));
+    }
 }
 
 void SensoStarComponent::dump_config() {
@@ -122,10 +171,9 @@ void SensoStarComponent::loop() {
 
     if ( this->receiving_ > 0 && ( now - this->last_transmission_ >= 500 + this->last_send_tx_offset_ ) ) {
         if (this->extra_active_) {
-            ESP_LOGD(TAG, "No answer to extended readout request");
             this->data_.clear();
             this->receiving_ = 0;
-            this->extra_active_ = false;
+            this->extra_result_(false, "timeout");
             return;
         }
         ESP_LOGW(TAG, "Last transmission too long ago. Reset RX index.");
@@ -154,7 +202,7 @@ void SensoStarComponent::loop() {
                 this->data_.clear();
                 this->receiving_ = 0;
                 if (this->extra_active_) {
-                    this->extra_active_ = false;
+                    this->extra_result_(false, "ack without data");
                     continue;
                 }
                 
@@ -177,15 +225,15 @@ void SensoStarComponent::loop() {
             this->extra_active_ = false;
             
             if (this->data_[0] != 0x68 || this->data_[3] != 0x68){
-                if (!is_extra) this->publish_nans_();
+                if (is_extra) this->extra_result_(false, "invalid frame start"); else this->publish_nans_();
                 ESP_LOGW(TAG, "Invalid frame start");
             }
             else if (this->data_[1] != this->data_[2]){
-                if (!is_extra) this->publish_nans_();
+                if (is_extra) this->extra_result_(false, "invalid length"); else this->publish_nans_();
                 ESP_LOGW(TAG, "Invalid length");
             }
             else if (this->data_[this->data_.size()-1] != 0x16){
-                if (!is_extra) this->publish_nans_();
+                if (is_extra) this->extra_result_(false, "invalid stop"); else this->publish_nans_();
                 ESP_LOGW(TAG, "Invalid stop");
             }
             else {
@@ -194,7 +242,7 @@ void SensoStarComponent::loop() {
                     checksum += this->data_[i];
                 
                 if (checksum != this->data_[this->data_.size()-2]){
-                    if (!is_extra) this->publish_nans_();
+                    if (is_extra) this->extra_result_(false, "invalid checksum"); else this->publish_nans_();
                     ESP_LOGW(TAG, "Invalid checksum");
                 }
                 else if (this->init_state_ != 0xff){
@@ -202,7 +250,7 @@ void SensoStarComponent::loop() {
                     this->init_state_ |= 0x10;
                 }
                 else if (this->data_[4] != 0x08 || this->data_[6] != 0x72 ){
-                    if (!is_extra) this->publish_nans_();
+                    if (is_extra) this->extra_result_(false, "unknown frame"); else this->publish_nans_();
                     ESP_LOGW(TAG, "Unknown frame");
                 }
                 else {
@@ -435,9 +483,11 @@ void SensoStarComponent::loop() {
                             ESP_LOGD(TAG, "Skipping value type 0x%02x (DIF 0x%02x)", vif, dif);
                         }
                     }
-                    // Follow every normal readout with one single-item request (round robin)
-                    if (!is_extra && !this->extra_ids_.empty())
-                        this->extra_due_ = now + 300;
+                    // Extended readout: answer counts as success; after a normal readout schedule the next item
+                    if (is_extra)
+                        this->extra_result_(true, nullptr);
+                    else
+                        this->schedule_extra_(now);
                 }
             }
             
@@ -449,7 +499,8 @@ void SensoStarComponent::loop() {
     if (this->extra_due_ != 0 && (int32_t) (now - this->extra_due_) >= 0 && this->receiving_ == 0 &&
         this->init_state_ == 0xff) {
         this->extra_due_ = 0;
-        this->send_extra_(now);
+        if (!this->extra_active_)
+            this->send_extra_(now);
     }
 
     if (this->trigger_next_ && !this->extra_active_) {  // never interrupt a pending request
