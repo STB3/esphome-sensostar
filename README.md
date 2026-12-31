@@ -17,9 +17,7 @@ This ESPHome integration enables reading detailed heat consumption data from Eng
   - Flow temperature (°C)
   - Return temperature (°C)
   - Temperature difference (ΔT)
-  - Maximum power, flow, flow/return temperature and ΔT
-  - Due-date energy, volume and date
-  - Operating days, serial number, meter clock
+  - Maximum values, due-date values, operating days, serial number and meter clock, read once a day, see [Additional values](#7-additional-values-optional)
   - Meter status (text)
   - Battery voltage (via ADC)
 
@@ -39,37 +37,6 @@ This ESPHome integration enables reading detailed heat consumption data from Eng
   - Wi-Fi / Ethernet link status
   - Heartbeat (device activity)
   - New data received from the SensoStar meter
-
----
-
-### Additional values (extended readout)
-
-These values change rarely, so they are read in passes. After startup the component reads all configured
-extra values once, one single-item request after each normal readout (a pass over *n* values takes about
-*n × update_interval*). After a complete pass the extra requests pause until the next pass, by default once
-every 24 h. Only configured sensors are requested; the meter time is therefore the meter clock at the
-last pass.
-
-A failed request (timeout, bad checksum, no data) is retried in a later cycle of the same pass, up to
-`extended_max_retries` times per value; a value that still fails, e.g. because the meter does not support
-it, is requested again in the next pass only.
-
-```yaml
-SensoStar_MBus:
-  extended_update_interval: 24h   # time between passes (default 24h, 1 min to 30 days)
-  extended_max_retries: 3         # retries per value and pass (default 3)
-```
-
-| Item ID | Value | Option |
-|---|---|---|
-| `0x00` | Fabrication / serial number | `serial_number` (text) |
-| `0x01` | Meter date and time | `meter_time` (text) |
-| `0x0A` | Operating time | `operating_days` |
-| `0x10` / `0x11` | Maximum flow / power | `max_flow` / `max_power` |
-| `0x12` / `0x13` / `0x14` | Maximum flow temp / return temp / ΔT | `max_temperature_flow` / `_return` / `_diff` |
-| `0x15` / `0x16` / `0x18` | Due date / energy / volume at due date | `due_date` (text) / `due_date_energy` / `due_date_volume` |
-
-In the base package these sensors are disabled by default in Home Assistant and can be enabled there, like the cooling energy sensor.
 
 ---
 
@@ -390,6 +357,45 @@ The entity appears after a short delay. No firmware change is needed.
 When MQTT is used without Home Assistant (e.g. with ioBroker), the value is always published if the meter sends it.
 
 To have the sensor enabled in Home Assistant and visible in the web interface from the start, remove `disabled_by_default: true` from `cooling_energy` in `packages/sensostar_base.yaml` before the device is added to Home Assistant.
+
+### 7. Additional values (optional)
+
+Besides the normal readings, the firmware reads these values from the meter:
+
+| Entity | Unit | Option in `sensostar_base.yaml` | Item ID |
+|--------|------|--------|---------|
+| **SensoStar Max Power** | W | `max_power` | `0x11` |
+| **SensoStar Max Flow** | m³/h | `max_flow` | `0x10` |
+| **SensoStar Max Flow Temperature** | °C | `max_temperature_flow` | `0x12` |
+| **SensoStar Max Return Temperature** | °C | `max_temperature_return` | `0x13` |
+| **SensoStar Max Temperature Difference** | °C | `max_temperature_diff` | `0x14` |
+| **SensoStar Due Date** | date | `due_date` (text) | `0x15` |
+| **SensoStar Due Date Energy** | kWh | `due_date_energy` | `0x16` |
+| **SensoStar Due Date Volume** | m³ | `due_date_volume` | `0x18` |
+| **SensoStar Operating Days** | d | `operating_days` | `0x0A` |
+| **SensoStar Serial Number** | – | `serial_number` (text) | `0x00` |
+| **SensoStar Meter Time** | date and time | `meter_time` (text) | `0x01` |
+
+The due-date values are the readings the meter stored on its last due date (billing date).
+
+> **Compatibility:** The item IDs were determined on a SensoStar U. Other meters may not provide all of these values; the entities concerned then stay without a value. The normal readings are not affected.
+
+**Showing the values:** Like the cooling energy sensor, these entities are disabled by default in Home Assistant and hidden in the web interface. Enable them in Home Assistant or click **Show All** in the web interface, as described in [Combined heat/cooling meters](#6-combined-heatcooling-meters-optional). When MQTT is used without Home Assistant (e.g. with ioBroker), the values are always published.
+
+**When the values are read:** These values change rarely, so they are read once after startup and then every 24 hours. The firmware requests one value after each normal readout, so with the default `update_interval` of 10 s all values are available about 2 minutes after startup. A new maximum may therefore appear up to a day later, and **SensoStar Meter Time** shows the meter clock at the time of the last reading, not a running clock. To read the values immediately, restart the module (**Reboot** button).
+
+A failed request is repeated up to 3 times. If it still fails, the value is requested again the next day.
+
+Both settings can be changed by adding these options to the existing `SensoStar_MBus:` block in `packages/sensostar_base.yaml`:
+
+```yaml
+SensoStar_MBus:
+  # ... existing options ...
+  extended_update_interval: 24h   # time between two readings (default 24h, 1 min to 30 days)
+  extended_max_retries: 3         # retries per value (default 3, 0 to 10)
+```
+
+Values that are not needed can be removed from the `sensor:` and `text_sensor:` sections of the same file. Only configured values are requested from the meter.
 
 ---
 
