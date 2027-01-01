@@ -23,6 +23,11 @@ ethernet:
   on_disconnect:
     - output.turn_off: wifi_led
 
+# Firmware-Upload im Web-UI. Die WLAN-Varianten bekommen ihn automatisch
+# ueber captive_portal, das es hier nicht gibt.
+ota:
+  - platform: web_server
+
 web_server:
   version: 3
   port: 80

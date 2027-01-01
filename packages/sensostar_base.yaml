@@ -56,8 +56,9 @@ api:
   id: api_server
   reboot_timeout: 600min
 
+# Liste, damit sensostar_eth.yaml platform: web_server ergaenzen kann
 ota:
-  platform: esphome
+  - platform: esphome
 
 # ----- Externe Komponente -----------------------------------
 external_components:
