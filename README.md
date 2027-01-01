@@ -22,15 +22,18 @@ This ESPHome integration enables reading detailed heat consumption data from Eng
   - Battery voltage (via ADC)
 
 - 🧠 **Home Assistant Integration**
-  - Native API support
+  - Native API support, can be [switched off](#8-switching-off-the-home-assistant-api-optional) if only MQTT is used
+  - MQTT with Home Assistant discovery
   - OTA updates
-  - Web dashboard (optional)
+  - Built-in web interface
 
 - 🕹 **Controls**
   - Template button for instant battery reading
   - Template button for instant Wi-Fi signal strength reading (WiFi variants)
   - MQTT broker address, port, username, password configurable at runtime
   - MQTT enable/disable switch (persisted across reboots)
+  - Home Assistant API enable/disable switch (web interface only, persisted across reboots)
+  - Reboot, safe mode and factory reset buttons
 
 - 💡 **LED Indicators**
   - Flash programming
@@ -66,6 +69,16 @@ packages:
   connectivity: !include packages/sensostar_wifi.yaml   # or sensostar_eth.yaml / sensostar_eth_wifi.yaml
 ```
 
+> **Custom `on_boot`:** If you add your own `on_boot:` to a device file, write it as a list. With the single-block form, ESPHome drops the boot actions of the packages without an error message:
+>
+> ```yaml
+> esphome:
+>   on_boot:
+>     - priority: -100
+>       then:
+>         - logger.log: "My boot action"
+> ```
+
 ### Hardware Variants
 
 | File | PCB | Chip | Connectivity |
@@ -92,7 +105,7 @@ packages:
 
 ## 🧪 Requirements
 
-- ESPHome installed on your system
+- ESPHome installed on your system (the release binaries are built with 2026.12.3; `sensostar_white_LAN_WLAN.yaml` needs 2026.8.0 or newer)
 - Home Assistant (optional but recommended)
 - Sensostar heat meter — the following have been confirmed to be working:
   - SensoStar U (Engelmann)
@@ -270,6 +283,12 @@ Every [release](https://github.com/STB3/esphome-sensostar/releases) contains two
 
 `<variant>` is the name of the matching YAML file, e.g. `sensostar_white_LAN_WLAN-v3.1.0.factory.bin`.
 
+> **Wired LAN variant:** Up to and including v2.2.0-beta.5, the web interface of `sensostar_white_LAN` has no upload field for firmware files. To update from one of these versions, use ESPHome over the network:
+>
+> ```bash
+> esphome upload sensostar_white_LAN.yaml --device <ip-address> --file sensostar_white_LAN-<tag>.ota.bin
+> ```
+
 **Creating a release (maintainers):** push a tag starting with `v`, or create a new release with a new `v…` tag in the GitHub UI:
 
 ```bash
@@ -287,7 +306,7 @@ The wired LAN variant (`sensostar_white_LAN.yaml`) needs no WiFi setup at all. T
 
 ### 5. Configure MQTT (optional)
 
-MQTT is disabled by default. After the device appears in Home Assistant or the web interface, set the broker parameters under **Controls**:
+MQTT is disabled by default. After the device appears in Home Assistant or the web interface, set the broker parameters under **Configuration**:
 
 1. Enter **MQTT address**, **MQTT port** (default: 1883), **MQTT username**, **MQTT password** (the password can only be set in the web interface, see below)
 2. Enable the **MQTT Enabled** switch
@@ -427,6 +446,9 @@ The switch is only available in the web interface, not in Home Assistant or via 
 | `sensostar_white_WLAN.yaml` | Device file: white PCB, ESP32-C6, WiFi |
 | `sensostar_white_LAN.yaml` | Device file: white PCB, ESP32-C6, Wired LAN |
 | `sensostar_white_LAN_WLAN.yaml` | Device file: white PCB, ESP32-C6, Wired LAN + WiFi fallback |
+| `Documentation/` | Installation notes for the meter (PDF, German) |
+| `Housing_LAN/` | STL files of the housing for the LAN board |
+| `.github/workflows/release.yml` | Builds the release binaries |
 
 ---
 
