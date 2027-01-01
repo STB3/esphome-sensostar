@@ -262,13 +262,6 @@ button:
     id: button_safe_mode
     name: Safe Mode Boot
 
-# ----- Binäre Sensoren --------------------------------------
-binary_sensor:
-  - platform: status
-    name: "ESP Status"
-    id: esp_status
-    internal: true
-
 # ----- Globale Variablen ------------------------------------
 globals:
   - id: wifi_connected
