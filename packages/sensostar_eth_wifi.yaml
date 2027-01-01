@@ -152,7 +152,8 @@ script:
 # ----- on_boot: LED-Status initialisieren -------------------
 # Wird an die on_boot-Liste aus sensostar_base.yaml angehängt.
 esphome:
+  # Liste wie in sensostar_base.yaml, sonst ersetzt ein on_boot das andere
   on_boot:
-    priority: -100
-    then:
-      - script.execute: link_led_update
+    - priority: -100
+      then:
+        - script.execute: link_led_update

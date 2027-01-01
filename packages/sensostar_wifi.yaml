@@ -64,10 +64,11 @@ script:
 # ----- on_boot: AP-Blink starten falls kein WiFi ------------
 # Wird an die on_boot-Liste aus sensostar_base.yaml angehängt.
 esphome:
+  # Liste wie in sensostar_base.yaml, sonst ersetzt ein on_boot das andere
   on_boot:
-    priority: -100  # nach NVS-Restore ausführen
-    then:
-      - lambda: |-
-          if (!id(wifi_connected)) {
-            id(ap_mode_blink).execute();
-          }
+    - priority: -100  # nach NVS-Restore ausführen
+      then:
+        - lambda: |-
+            if (!id(wifi_connected)) {
+              id(ap_mode_blink).execute();
+            }

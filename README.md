@@ -322,7 +322,7 @@ Otherwise ioBroker sends its own copy of the device's states, including the MQTT
 
 As an additional safeguard, the firmware ignores **empty** values for MQTT address, port and username during the first 60 seconds after each MQTT (re)connect (and after boot). The device then reports its stored value back, so the broker's copy is corrected as well. Non-empty values are still accepted at any time. To clear a field on purpose, wait one minute after a (re)connect. The window can be changed with the substitution `mqtt_empty_lock_ms` in `packages/sensostar_base.yaml`. This does not protect against a broker sending *wrong non-empty* values, so the ioBroker settings above are still recommended.
 
-> **Note:** Without a Home Assistant API connection, ESPHome restarts the device every 10 hours (`api: reboot_timeout: 600min` in `packages/sensostar_base.yaml`). This is expected and, with the broker configured as above, has no negative effect on MQTT operation.
+> **Note:** Without a Home Assistant API connection, ESPHome restarts the device every 10 hours (`api: reboot_timeout: 600min` in `packages/sensostar_base.yaml`). This is expected and, with the broker configured as above, has no negative effect on MQTT operation. If you do not use the native API, you can switch it off, see [Switching off the Home Assistant API](#8-switching-off-the-home-assistant-api-optional). The restarts then no longer occur.
 
 Credit: solution reported by *nuelle* and confirmed by *Sesamstrasse* in the [Home Assistant community thread](https://community.home-assistant.io/t/engelmann-sensostar-heat-meter-integration-with-esphome/923774/98).
 
@@ -396,6 +396,20 @@ SensoStar_MBus:
 ```
 
 Values that are not needed can be removed from the `sensor:` and `text_sensor:` sections of the same file. Only configured values are requested from the meter.
+
+### 8. Switching off the Home Assistant API (optional)
+
+If the module is only used via MQTT (e.g. with ioBroker), the native ESPHome API can be switched off with **6. Home Assistant API** in the web interface. It is on by default. The module restarts about 2 seconds after the change, and the setting is kept across reboots and updates.
+
+While the API is off:
+
+- Port 6053 is closed, and the entities of the ESPHome integration in Home Assistant are unavailable
+- The restart every 10 hours without a Home Assistant connection no longer occurs
+- MQTT, the web interface and OTA updates keep working
+- `esphome logs` over the network no longer works via the API
+- Home Assistant may still discover the module as a new ESPHome device, but adding it fails
+
+The switch is only available in the web interface, not in Home Assistant or via MQTT. To use the API again, switch it back on there.
 
 ---
 

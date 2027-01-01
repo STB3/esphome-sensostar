@@ -16,22 +16,34 @@
 # WiFi- bzw. Ethernet-Module können weitere Aktionen anhängen.
 esphome:
   on_boot:
-    priority: -100  # nach NVS-Restore ausführen
-    then:
-      - mqtt.disable:
-      - output.turn_off: adc_control
-      - script.execute: read_adc_script
-      - lambda: |-
-          // MQTT-Konfiguration aus NVS-Werten wiederherstellen
-          std::string addr = id(broker_address).state;
-          int port = atoi(id(mqtt_port).state.c_str());
-          if (!addr.empty() && port >= 1 && port <= 65535) {
-            id(mqtt_broker).set_broker_address(addr.c_str());
-            id(mqtt_broker).set_broker_port((uint16_t) port);
-            id(mqtt_broker).set_username(id(mqtt_user).state.c_str());
-            id(mqtt_broker).set_password(id(mqtt_pwd).state.c_str());
-            ESP_LOGI("mqtt", "MQTT config restored: %s:%d", addr.c_str(), port);
-          }
+    # Native API abschalten, wenn der Schalter "6. Home Assistant API" aus ist.
+    # Prioritaet 300: nach dem NVS-Restore des Schalters (798), aber vor
+    # dem Setup der API (200). Port 6053 wird dann gar nicht erst geoeffnet,
+    # und der reboot_timeout der API laeuft nicht.
+    - priority: 300
+      then:
+        - lambda: |-
+            id(api_boot_state) = id(api_enabled).state ? 1 : 0;
+            if (!id(api_enabled).state) {
+              id(api_server).disable_loop();
+              ESP_LOGW("api", "Native API disabled by user");
+            }
+    - priority: -100  # nach NVS-Restore ausführen
+      then:
+        - mqtt.disable:
+        - output.turn_off: adc_control
+        - script.execute: read_adc_script
+        - lambda: |-
+            // MQTT-Konfiguration aus NVS-Werten wiederherstellen
+            std::string addr = id(broker_address).state;
+            int port = atoi(id(mqtt_port).state.c_str());
+            if (!addr.empty() && port >= 1 && port <= 65535) {
+              id(mqtt_broker).set_broker_address(addr.c_str());
+              id(mqtt_broker).set_broker_port((uint16_t) port);
+              id(mqtt_broker).set_username(id(mqtt_user).state.c_str());
+              id(mqtt_broker).set_password(id(mqtt_pwd).state.c_str());
+              ESP_LOGI("mqtt", "MQTT config restored: %s:%d", addr.c_str(), port);
+            }
 
 # ----- Logging ----------------------------------------------
 # Nur das Board-neutrale Level. hardware_uart/baud_rate (falls
@@ -41,6 +53,7 @@ logger:
 
 # ----- API / OTA / Web-Server -------------------------------
 api:
+  id: api_server
   reboot_timeout: 600min
 
 ota:
@@ -193,6 +206,20 @@ output:
 
 # ----- Scripts ----------------------------------------------
 script:
+  # Neustart nach dem Umschalten der API. Beim Booten (api_boot_state -1)
+  # und wenn sich gegenueber dem Boot-Zustand nichts geaendert hat,
+  # passiert nichts.
+  - id: api_restart
+    mode: restart
+    then:
+      - delay: 2s
+      - lambda: |-
+          int want = id(api_enabled).state ? 1 : 0;
+          if (id(api_boot_state) >= 0 && want != id(api_boot_state)) {
+            ESP_LOGW("api", "Native API setting changed, rebooting");
+            App.safe_reboot();
+          }
+
   - id: read_adc_script
     then:
       - output.turn_on: adc_control      # adc_control HIGH
@@ -247,6 +274,12 @@ globals:
     type: bool
     restore_value: no
     initial_value: 'false'
+
+  # Zustand des API-Schalters beim Booten: -1 = noch nicht gelesen, 0 = aus, 1 = an
+  - id: api_boot_state
+    type: int
+    restore_value: no
+    initial_value: '-1'
 
   # Zeitpunkt (millis) des letzten MQTT-Connects. Manche Broker
   # (z. B. ioBroker mit "Eigene States beim Verbinden publizieren")
@@ -443,3 +476,19 @@ switch:
             id(mqtt_broker).enable();
           });
           return;
+
+  # Native API (Home Assistant) ein-/ausschalten, wirkt nach automatischem Neustart.
+  # internal: nur im Web-UI sichtbar (web_server include_internal), nicht
+  # in Home Assistant oder MQTT.
+  - platform: template
+    name: "6. Home Assistant API"
+    id: api_enabled
+    icon: "mdi:home-assistant"
+    internal: true
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+    turn_on_action:
+      - script.execute: api_restart
+    turn_off_action:
+      - script.execute: api_restart
