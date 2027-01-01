@@ -283,7 +283,7 @@ Every [release](https://github.com/STB3/esphome-sensostar/releases) contains two
 
 `<variant>` is the name of the matching YAML file, e.g. `sensostar_white_LAN_WLAN-v3.1.0.factory.bin`.
 
-> **Wired LAN variant:** The web interface of `sensostar_white_LAN` has no upload field for firmware files. Update it over the network with ESPHome instead:
+> **Wired LAN variant:** Up to and including v2.2.0-beta.5, the web interface of `sensostar_white_LAN` has no upload field for firmware files. To update from one of these versions, use ESPHome over the network:
 >
 > ```bash
 > esphome upload sensostar_white_LAN.yaml --device <ip-address> --file sensostar_white_LAN-<tag>.ota.bin
